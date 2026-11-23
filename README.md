@@ -30,6 +30,7 @@ Install via **Cursor Settings > Rules > Add Rule > Remote Rule (GitHub)** and en
 .cursor/skills/
 ├── zuplo-guide/SKILL.md
 ├── zuplo-cli/SKILL.md
+├── zuplo-setup/SKILL.md
 ├── zuplo-monetization/SKILL.md
 └── zudoku-guide/SKILL.md
 ```
@@ -131,6 +132,7 @@ If local docs aren't available and MCP is not configured, skills fall back to fe
 | **zuplo-guide** | Comprehensive gateway guide — documentation lookup, request pipeline, route/policy configuration, custom handlers, deployment. Start here for general Zuplo development. |
 | **zuplo-monetization** | API monetization — meters, plans, Stripe billing, subscriptions, usage tracking, private plans, tax collection. |
 | **zuplo-cli** | CLI reference — local dev, deployment, env vars, tunnels, OpenAPI tools, mTLS, project management. |
+| **zuplo-setup** | First-time setup — scaffold or adopt a gateway, point it at an API, link an account, deploy. Also covers migrating from another gateway. |
 
 ### Zudoku (Developer Portal)
 

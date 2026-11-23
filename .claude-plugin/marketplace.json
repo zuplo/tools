@@ -24,7 +24,8 @@
       "skills": [
         "./skills/zuplo-cli",
         "./skills/zuplo-guide",
-        "./skills/zuplo-monetization"
+        "./skills/zuplo-monetization",
+        "./skills/zuplo-setup"
       ],
       "source": "./",
       "strict": false
