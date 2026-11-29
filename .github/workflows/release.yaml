@@ -124,10 +124,13 @@ jobs:
             echo "Metadata already up to date"
           else
             git commit -m "Update metadata for ${{ steps.tag.outputs.name }}"
-            git push origin HEAD:main
-            # Move the tag to the new commit
-            git tag -f "${{ steps.tag.outputs.name }}"
-            git push origin "${{ steps.tag.outputs.name }}" --force
+            if git push origin HEAD:main; then
+              # Move the tag to the new commit
+              git tag -f "${{ steps.tag.outputs.name }}"
+              git push origin "${{ steps.tag.outputs.name }}" --force
+            else
+              echo "::warning::Could not push the metadata commit to main; the release is built from it, but the tag stays on the original commit."
+            fi
           fi
 
       - name: Build release artifacts
