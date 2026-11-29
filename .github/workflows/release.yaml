@@ -24,24 +24,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # This app is an always-allow bypass actor for the protected main branch.
-      - name: Generate GitHub App token
-        id: app-token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ vars.INTEGRATIONS_APP_ID }}
-          private-key: ${{ secrets.INTEGRATIONS_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: |
-            ${{ github.event.repository.name }}
-            www
-          permission-contents: write
-
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          token: ${{ steps.app-token.outputs.token }}
 
       - name: Determine tag
         id: tag
@@ -172,17 +158,3 @@ jobs:
             "${files[@]}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Trigger www sync
-        uses: actions/github-script@v7
-        with:
-          github-token: ${{ steps.app-token.outputs.token }}
-          script: |
-            await github.rest.repos.createDispatchEvent({
-              owner: 'zuplo',
-              repo: 'www',
-              event_type: 'sync-agent-skills',
-              client_payload: {
-                tag: '${{ steps.tag.outputs.name }}'
-              }
-            });
