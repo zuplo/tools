@@ -31,8 +31,10 @@ jobs:
 
       - name: Determine tag
         id: tag
+        env:
+          BUMP: ${{ inputs.bump }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             latest=$(git tag -l 'v*' --sort=-v:refname | head -1)
             if [ -z "$latest" ]; then
               latest="v0.0.0"
@@ -41,7 +43,7 @@ jobs:
             version="${latest#v}"
             IFS='.' read -r major minor patch <<< "$version"
 
-            case "${{ inputs.bump }}" in
+            case "$BUMP" in
               major)
                 major=$((major + 1))
                 minor=0
@@ -58,23 +60,27 @@ jobs:
 
             tag="v${major}.${minor}.${patch}"
             echo "name=$tag" >> "$GITHUB_OUTPUT"
-            echo "Computed next version: $tag (from $latest, bump: ${{ inputs.bump }})"
+            echo "Computed next version: $tag (from $latest, bump: $BUMP)"
           else
-            echo "name=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
-            echo "Tag from push: ${{ github.ref_name }}"
+            echo "name=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            echo "Tag from push: $GITHUB_REF_NAME"
           fi
 
       - name: Create and push tag
         if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
         run: |
-          git tag "${{ steps.tag.outputs.name }}"
-          git push origin "${{ steps.tag.outputs.name }}"
-          echo "Created tag: ${{ steps.tag.outputs.name }}"
+          git tag "$TAG"
+          git push origin "$TAG"
+          echo "Created tag: $TAG"
 
       - name: Extract version
         id: version
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
         run: |
-          tag="${{ steps.tag.outputs.name }}"
+          tag="$TAG"
           version="${tag#v}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Version: $version"
@@ -116,6 +122,8 @@ jobs:
         run: python3 scripts/check-plugin-manifests.py
 
       - name: Commit metadata updates
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -123,19 +131,21 @@ jobs:
           if git diff --cached --quiet; then
             echo "Metadata already up to date"
           else
-            git commit -m "Update metadata for ${{ steps.tag.outputs.name }}"
+            git commit -m "Update metadata for $TAG"
             if git push origin HEAD:main; then
               # Move the tag to the new commit
-              git tag -f "${{ steps.tag.outputs.name }}"
-              git push origin "${{ steps.tag.outputs.name }}" --force
+              git tag -f "$TAG"
+              git push origin "$TAG" --force
             else
               echo "::warning::Could not push the metadata commit to main; the release is built from it, but the tag stays on the original commit."
             fi
           fi
 
       - name: Build release artifacts
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
         run: |
-          RELEASE_URL="https://github.com/${{ github.repository }}/releases/download/${{ steps.tag.outputs.name }}"
+          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
           ./scripts/build-release.sh "$RELEASE_URL"
 
       - name: Prepare release assets
@@ -155,9 +165,10 @@ jobs:
             [ -f "$f" ] && files+=("$f")
           done
 
-          gh release create "${{ steps.tag.outputs.name }}" \
-            --title "${{ steps.tag.outputs.name }}" \
+          gh release create "$TAG" \
+            --title "$TAG" \
             --generate-notes \
             "${files[@]}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.name }}
